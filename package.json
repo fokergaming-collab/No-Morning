@@ -1,0 +1,27 @@
+{
+  "name": "no-morning",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "smoke": "node tests/smoke.mjs"
+  },
+  "dependencies": {
+    "@fontsource/anton": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "lucide": "^1.96.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

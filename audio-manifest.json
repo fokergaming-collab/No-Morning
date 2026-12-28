@@ -1,0 +1,15 @@
+{
+  "provider": "ElevenLabs Sound Effects v2",
+  "files": {
+    "public/audio/ambient.mp3": "IY4znmSltJ2W0fob8Opx",
+    "public/audio/fridge.mp3": "q2OOxiK8b3s4CVZo4dc4",
+    "public/audio/click.mp3": "q2OOxiK8b3s4CVZo4dc4",
+    "public/audio/step.mp3": "zHDyyXgWJr0gQ8m4EnJv",
+    "public/audio/crack.mp3": "u3z92xO4sAXvbBQhfdqI",
+    "public/audio/can.mp3": "XB6z5tq1rjIoMRd51oDA",
+    "public/audio/clang.mp3": "AT0DaSK0MTDduCp9jwP0",
+    "public/audio/repel.mp3": "vvrjRwHti0rvLB6vGT0g",
+    "public/audio/scare.mp3": "byUDtIfcAXAKBBKAwghp",
+    "public/audio/growl.mp3": "byUDtIfcAXAKBBKAwghp"
+  }
+}

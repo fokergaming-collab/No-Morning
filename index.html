@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#060808" />
+    <meta
+      name="description"
+      content="No Morning — horror pierwszoosobowy. Jedna latarka, nocna zmiana i sześć godzin do świtu."
+    />
+    <link rel="icon" href="/mark.svg" />
+    <link rel="preload" as="image" href="/watch.webp" />
+    <title>NO MORNING — Nocna zmiana</title>
+  </head>
+  <body>
+    <main>
+      <div id="home"></div>
+      <canvas id="scene" hidden></canvas>
+      <div id="film"></div>
+      <div id="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <section id="menu" aria-label="Menu główne">
+        <div class="record mono"><b></b>REC <span>CAM 03</span></div>
+        <div class="menu-body">
+          <h1 aria-label="No Morning">
+            <span>NO<img alt="" src="/mark.svg" /></span><span>MORNING</span>
+          </h1>
+          <nav>
+            <button id="start" class="cta"><i data-icon="play"></i>Rozpocznij zmianę</button>
+            <button id="how"><i data-icon="book"></i>Jak grać</button>
+            <button id="settings"><i data-icon="settings"></i>Ustawienia</button>
+          </nav>
+        </div>
+        <div class="headphones mono"><i data-icon="headphones"></i>Zalecane słuchawki</div>
+        <div class="stamp mono">V.1.0.0</div>
+      </section>
+      <div class="tools">
+        <button id="sound" aria-label="Wycisz dźwięk" title="Dźwięk (M)"></button>
+        <button id="expand" aria-label="Pełny ekran" title="Pełny ekran (F)">
+          <i data-icon="expand"></i>
+        </button>
+        <button id="pause" aria-label="Pauza" title="Pauza (Esc)" hidden>
+          <i data-icon="pause"></i>
+        </button>
+      </div>
+      <section id="hud" hidden>
+        <div class="time">
+          <span class="mono"><b></b>Nocna zmiana</span><strong id="clock">00:00</strong
+          ><small> / 06:00</small>
+        </div>
+        <div id="hearts"></div>
+        <p id="toast" role="status"></p>
+        <div class="meters">
+          <div class="energy"><span id="cell"></span><strong id="pct"></strong></div>
+          <div class="row mono"><span id="level"></span><span id="points"></span></div>
+          <div class="track"><div id="xp"></div></div>
+        </div>
+        <div id="action">
+          <div id="hint"></div>
+          <button id="fire" aria-label="Błysk latarki">
+            <span id="charge"></span><i data-icon="torch"></i><span id="label">Błysk</span
+            ><kbd>Spacja</kbd>
+          </button>
+          <div id="countdown"></div>
+        </div>
+      </section>
+      <section id="overlay" role="dialog" aria-modal="true" aria-labelledby="heading" hidden></section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -28,11 +28,19 @@ npm run build
 npm run preview
 ```
 
+## Wersja 2.0
+
+Alejka jest renderowana w całości w 3D z miejsca kasjera. Dwa regały z produktami, chłodziarki, kasa i sufit reagują na zmiany światła. Na mokrej posadzce widać odbicia. Puszki odbijają się od podłogi i zostają w alejce. W głębi sklepu czasem pojawia się cień albo otwierają się drzwi lodówki.
+
+Cztery rodzaje przeciwników mają własne tempo i ruchy. Jeden pełznie po ziemi, inny schodzi z sufitu. Podczas gry wskazówkami są dźwięk i kolor oczu. Zasady można sprawdzić w menu.
+
 ## Moduły
 
 - `src/game.ts` steruje zegarem, przejściami stanów, baterią, obrażeniami i EXP. Testy mogą podać własny generator liczb losowych.
 - `src/events.ts` losuje zdarzenia w tle i spotkania. `src/cards.ts` definiuje pulę kart i ich efekty.
-- `src/scene.ts` łączy nieruchome tło alejki z dynamicznym oświetleniem i odbiciami. Modele potworów i latarki powstają w Three.js w `monster.ts` i `torch.ts`.
+- `src/scene.ts` łączy scenę Three.js, kamerę i oświetlenie. Za wyposażenie sklepu odpowiadają `interior.ts`, `fixtures.ts`, `shelves.ts` i `cans.ts`.
+- `floor.ts` oblicza odbicia z drugiej kamery. `lens.ts` przetwarza gotową klatkę. `torch.ts` rysuje latarkę.
+- `monster.ts` buduje i animuje sylwetki. `encounter.ts` wyznacza ruch przeciwnika w sklepie podczas podejścia, ataku, odwrotu i skoku.
 - `src/audio.ts` odpowiada za miks przestrzenny, pogłos i limiter. Próbki pochodzą z ElevenLabs Sound Effects v2. Identyfikatory źródłowe są w `audio-manifest.json`.
 - `src/main.ts` obsługuje wejście, zapis ustawień i rekordu w localStorage oraz pętlę klatek. `src/ui.ts` i `src/style.css` tworzą polski interfejs.
 

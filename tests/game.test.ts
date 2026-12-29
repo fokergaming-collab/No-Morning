@@ -148,22 +148,52 @@ test('red eyes reward waiting, but light triggers immediate damage without XP', 
     assert.equal(game.stats.lives, fire ? 1 : 2)
     assert.equal(game.earned, fire ? 0 : 30)
     assert.equal(game.defenses, fire ? 0 : 1)
-    assert.equal(cues.filter((c) => c === 'scare').length, fire ? 1 : 0)
+    assert.equal(cues.filter((c) => c === 'ambush').length, fire ? 1 : 0)
+    assert.ok(!cues.includes('scare'))
   }
 })
 
-test('the first four encounters teach each type, danger shortens both reaction phases', () => {
+test('the first five encounters teach each type, danger shortens both reaction phases', () => {
   assert.deepEqual(
-    [0, 1, 2, 3].map((i) => spawn(i, 0, 0, random(i)).kind),
-    ['stalker', 'stalker', 'lure', 'crawler'],
+    [0, 1, 2, 3, 4].map((i) => spawn(i, 0, 0, random(i)).kind),
+    ['stalker', 'stalker', 'lure', 'crawler', 'widow'],
   )
-  for (const roll of [0.1, 0.4, 0.9]) {
+  for (const roll of [0.1, 0.4, 0.6, 0.9]) {
     const early = spawn(8, 0, 0, () => roll)
     const late = spawn(8, 1, 0, () => roll)
     const improved = spawn(8, 1, 0.4, () => roll)
     assert.ok(late.approach < early.approach && late.approach > 0)
     assert.ok(late.window < early.window && late.window > 0)
     assert.equal(improved.window, late.window + 0.4)
+  }
+})
+
+test('widow rattles, scrapes, then lunges from the same side if the flash is late', () => {
+  for (const roll of [0.17, 0.81]) {
+    const calls: Array<[Cue, number?]> = []
+    const game = new Game(
+      (name, side) => calls.push([name, side]),
+      () => roll,
+    )
+    game.start()
+    game.attacks = 4
+    game.background.until = 90
+    game.stats.lives = 1
+    until(game, () => game.enemy?.stage === 'strike')
+    assert.equal(game.enemy?.kind, 'widow')
+    const side = roll < 0.5 ? -1 : 1
+    assert.deepEqual(calls[0], ['rattle', side])
+    const scrapes = calls.filter(([cue]) => cue === 'scrape').map(([, x]) => x! * side)
+    assert.ok(scrapes.length >= 2 && scrapes[0] > scrapes.at(-1)! && scrapes.at(-1)! >= 0)
+    assert.equal(calls.at(-1)?.[0], 'growl')
+    assert.ok(!calls.some(([cue]) => cue === 'step'))
+    until(game, () => game.enemy?.stage === 'leap')
+    const time = game.stats.time
+    game.fire()
+    until(game, () => game.phase === 'lost')
+    assert.equal(game.stats.time, time)
+    assert.equal(game.earned, 0)
+    assert.deepEqual(calls.at(-1), ['ambush', side])
   }
 })
 
@@ -194,7 +224,17 @@ test('stat upgrades stack, refunds never exceed cost and charging caps at 100%',
   const { game } = shift()
   const s = game.stats
   s.power = 15
-  for (const icon of ['battery', 'heart', 'bolt', 'focus', 'eye', 'power', 'brain', 'cycle', 'timer']) {
+  for (const icon of [
+    'battery',
+    'heart',
+    'bolt',
+    'focus',
+    'eye',
+    'power',
+    'brain',
+    'cycle',
+    'timer',
+  ]) {
     card(icon).use(s)
   }
   const base = initialStats()
@@ -238,6 +278,23 @@ test('a card can end the night immediately, without passing 06:00', () => {
   assert.equal(cues.filter((c) => c === 'dawn').length, 1)
 })
 
+test('a late widow strike is survivable only with a grace card', () => {
+  for (const grace of [false, true]) {
+    const { game } = shift()
+    game.stats.lives = 1
+    game.attacks = 4
+    if (grace) card('eye').use(game.stats)
+    until(game, () => game.enemy?.stage === 'strike')
+    const enemy = game.enemy!
+    const normal = enemy.window - game.stats.grace
+    game.update(normal + 0.22)
+    game.fire()
+    until(game, () => !game.enemy)
+    assert.equal(game.phase, grace ? 'running' : 'lost')
+    assert.equal(game.earned, grace ? 25 : 0)
+  }
+})
+
 test('a falling can causes one delayed, spatialized impact even across uneven frames', () => {
   const bg = new Background()
   const cues: Array<[Cue, number?]> = []
@@ -254,6 +311,64 @@ test('a falling can causes one delayed, spatialized impact even across uneven fr
   tick(0.07)
   tick(0.18)
   assert.deepEqual(cues, [['can', -1]])
+})
+
+test('background events consistently pair the visual effect with the right cue and side', () => {
+  for (const [roll, name, side] of [
+    [0.3, 'scrape', -0.3],
+    [0.47, 'breath', -1],
+    [0.51, 'breath', 1],
+    [0.62, 'flicker', 1],
+    [0.74, 'crack', 1],
+    [0.9, 'crack', 1],
+    [0.97, 'step', 1],
+  ] as const) {
+    const bg = new Background()
+    const calls: Array<[Cue, number?]> = []
+    const tick = (dt: number) =>
+      bg.update(
+        dt,
+        0,
+        () => roll,
+        (cue, x) => calls.push([cue, x]),
+      )
+    tick(bg.until)
+    assert.deepEqual(calls, [[name, side]])
+    if (name === 'scrape') assert.equal(bg.doorTime, 0)
+    if (name === 'breath') {
+      assert.equal(bg.shadowSide, side)
+      assert.equal(bg.silhouetteTime, 0)
+    }
+    if (name === 'flicker') {
+      assert.equal(bg.sparkTime, 0)
+      assert.ok(bg.flicker > 0)
+    }
+    assert.equal(bg.outage > 0, roll === 0.74)
+    tick(1.6)
+    assert.equal(bg.outage, 0)
+    assert.equal(bg.flicker, 0)
+    assert.ok(bg.doorTime > 0 && bg.silhouetteTime > 0 && bg.sparkTime > 0)
+    assert.equal(calls.length, 1)
+  }
+})
+
+test('the first can event is guaranteed even when every random roll favours footsteps', () => {
+  const { game, cues } = shift()
+  game.background = new Background()
+  const bg = game.background
+  const tick = (dt: number) =>
+    bg.update(
+      dt,
+      0.1,
+      () => 0.99,
+      (cue) => cues.push(cue),
+    )
+  tick(bg.until)
+  assert.equal(bg.canIndex, 1)
+  assert.equal(bg.canSide, 1)
+  tick(bg.until)
+  assert.deepEqual(cues, ['can', 'step'])
+  assert.equal(bg.canIndex, 1)
 })
 
 test('an unattended night ends in defeat, then restart clears all progress and keeps sound', () => {
@@ -274,6 +389,7 @@ test('an unattended night ends in defeat, then restart clears all progress and k
 test('perfect play survives complete seeded nights at multiple frame rates', () => {
   for (const fps of [30, 60, 120]) {
     const { game, cues } = shift(700 + fps)
+    const faced = new Set<string>()
     for (let i = 0; i < fps * (duration + 1) && game.phase !== 'won'; i++) {
       game.update(1 / fps)
       if (game.phase === 'cards') {
@@ -282,7 +398,10 @@ test('perfect play survives complete seeded nights at multiple frame rates', () 
         )
         game.choose(best < 0 ? 2 : best)
       }
-      if (game.enemy?.stage === 'strike' && game.enemy.kind !== 'lure') game.fire()
+      if (game.enemy?.stage === 'strike') {
+        faced.add(game.enemy.kind)
+        if (game.enemy.kind !== 'lure') game.fire()
+      }
       assert.ok(game.stats.power >= 0 && game.stats.power <= 100)
     }
     assert.equal(game.phase, 'won')
@@ -290,7 +409,11 @@ test('perfect play survives complete seeded nights at multiple frame rates', () 
     assert.ok(game.defenses >= 10)
     assert.equal(game.selected.length, game.level - 1)
     assert.ok(game.selected.length > 2)
-    assert.ok(!cues.includes('scare'))
+    assert.deepEqual([...faced].sort(), ['crawler', 'lure', 'stalker', 'widow'])
+    assert.ok(cues.includes('rattle') && cues.includes('scrape'))
+    assert.ok(!cues.includes('scare') && !cues.includes('ambush'))
+    assert.equal(cues.filter((c) => c === 'reward').length, game.selected.length)
+    assert.equal(cues.filter((c) => c === 'select').length, game.selected.length)
     assert.equal(cues.at(-1), 'dawn')
     game.start()
     assert.equal(JSON.stringify(game), JSON.stringify(shift().game))

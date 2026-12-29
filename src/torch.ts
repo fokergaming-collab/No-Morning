@@ -278,11 +278,14 @@ export class Torch {
       this.camera.updateProjectionMatrix()
     }
     const s = T.MathUtils.clamp(Math.sqrt(aspect / 1.6), 0.5, 1.05)
+    // Keep the bezel above the thumb control on tall displays. Lower it
+    // smoothly as the viewport widens and the button moves to the centre.
+    const lift = 0.18 * (1 - T.MathUtils.smoothstep(aspect, 0.62, 1.05))
     this.prop.scale.setScalar(s)
     const breath = Math.sin(time * 1.79) * 0.009 + Math.cos(time * 3.1) * 0.003
     this.prop.position.set(
       0.485 * aspect + s * 0.009 * Math.cos(time * 0.91),
-      -1 + s * (0.37 + breath - 0.025 * flash - 0.7 * (1 - visibleAmount)),
+      -1 + lift * visibleAmount + s * (0.37 + breath - 0.025 * flash - 0.7 * (1 - visibleAmount)),
       -3.732 + 0.045 * flash,
     )
     this.axis.set(0.43 * Math.min(1, aspect / 1.5), -0.315 + breath, 0.86).normalize()

@@ -70,7 +70,6 @@ export type SettingsData = {
   muted: boolean
   brightness: number
   reduced: boolean
-  hints: boolean
 }
 export function setup() {
   document
@@ -167,7 +166,6 @@ export function populateDialog(view: string, g: Game, s: SettingsData, best: num
       title('Obraz i dźwięk', 'Ustawienia') +
       range('volume', 'Głośność', s.muted ? 0 : s.volume, 0, 100) +
       range('brightness', 'Jasność', s.brightness, 65, 180) +
-      check('hints', 'Podpowiedzi przy ataku', s.hints) +
       check('reduced', 'Ogranicz błyski i wstrząsy', s.reduced) +
       '<div class="warning">Ustawienia zapisują się na tym urządzeniu.<br>Efekty dźwiękowe wygenerowano w ElevenLabs.</div><button id="okay" class="cta">' +
       icon('check') +
@@ -252,32 +250,45 @@ export function populateDialog(view: string, g: Game, s: SettingsData, best: num
 const put = (id: string, text: string) => {
   if (el(id).textContent !== text) el(id).textContent = text
 }
-export function hud(g: Game, settings: SettingsData) {
+export function hud(g: Game) {
   const s = g.stats,
     e = g.enemy
   put('clock', clock(s.time))
   if (el('hearts').childElementCount !== s.lives) el('hearts').innerHTML = icon('heart').repeat(s.lives)
   put('level', 'Poz. ' + g.level)
   put('points', g.xp + ' / ' + g.goal + ' EXP')
-  put('pct', Math.floor(s.power) + '%')
+  // Keep the two battery readings in sync, even for fractional energy costs.
+  const power =
+    (s.power < 10 ? Math.floor(s.power * 10) / 10 : Math.floor(s.power)).toString().replace('.', ',') +
+    '%'
+  put('pct', power)
   el('cell').style.setProperty('--power', s.power + '%')
   el('cell').parentElement!.classList.toggle('empty', s.power < 18)
   el('xp').style.width = Math.min(100, (g.xp / g.goal) * 100) + '%'
-  const strike = e?.stage === 'strike',
-    lure = e?.kind === 'lure'
-  el('action').className = strike ? (lure ? 'avoid' : 'now') : g.ready ? '' : 'wait'
-  show('action', e?.stage !== 'leap')
-  put('label', !g.ready ? (g.cooldown > 0 ? g.cooldown.toFixed(1) + ' s' : 'Brak energii') : 'Błysk')
-  el('charge').style.width = 100 * (1 - g.cooldown / s.delay) + '%'
-  el('countdown').style.width = (strike && settings.hints ? g.remaining * 100 : 0) + '%'
-  const hint = strike
-    ? lure
-      ? 'Czerwone oczy  /  Nie świeć!'
-      : 'Białe oczy  /  Teraz!'
-    : g.attacks <= 1 && g.defenses === 0
-      ? 'Czekaj na białe oczy'
-      : ''
-  put('hint', settings.hints ? hint : '')
-  if (!settings.hints) el('action').className = g.ready ? '' : 'wait'
-  put('toast', g.toastTime > 0 ? g.toast : '')
+  const caught = e?.stage === 'leap'
+  const locked = e?.stage === 'recoil' && g.cooldown <= 0
+  const unavailable = !g.ready || locked || caught
+  el('hud').classList.toggle('caught', caught)
+  const fire = el('fire') as HTMLButtonElement
+  if (fire.disabled !== unavailable) fire.disabled = unavailable
+  fire.classList.toggle('wait', unavailable)
+  fire.classList.toggle('lit', g.flash > 0.44)
+  const fraction = locked ? 0 : Math.min(1 - g.cooldown / s.delay, s.power / s.cost)
+  el('charge').style.strokeDashoffset = String(100 * (1 - fraction))
+  const delay = Math.ceil(g.cooldown * 10) / 10
+  const label =
+    locked || caught
+      ? '…'
+      : g.cooldown > 0
+        ? delay.toFixed(1).replace('.', ',') + ' s'
+        : g.ready
+          ? 'Świeć'
+          : power
+  const description =
+    locked || caught ? 'Latarka niedostępna' : !g.ready && !g.cooldown ? 'Bateria ' + power : label
+  if (fire.ariaLabel !== description) fire.ariaLabel = description
+  put('label', label)
+  const result =
+    g.toast.includes('EXP') || g.toast.includes('życie') || g.selected.at(-1)?.name === g.toast
+  put('toast', result && g.toastTime > 0 ? g.toast : '')
 }

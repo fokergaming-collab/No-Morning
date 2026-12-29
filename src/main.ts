@@ -14,7 +14,6 @@ const game = new Game((cue, side) => sound.play(cue, side))
 const settings: SettingsData = {
   volume: 0.65,
   muted: false,
-  hints: true,
   reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
   brightness: 1,
 }
@@ -61,6 +60,7 @@ function refresh() {
   show('menu', menu)
   show('scene', !menu)
   show('hud', play)
+  document.body.classList.toggle('on-shift', play)
   show('pause', play)
   show('frame', menu)
   if (game.phase === 'lost' || game.phase === 'won') {
@@ -69,7 +69,7 @@ function refresh() {
   }
   dialog(menu || play ? '' : game.phase)
   if (play) {
-    hud(game, settings)
+    hud(game)
     if (document.hidden) game.pause()
   }
 }
@@ -128,7 +128,7 @@ document.addEventListener('input', (e) => {
     el(key + 'Val').textContent = field.value + '%'
     if (key === 'volume') settings.muted = false
   }
-  if (key === 'hints' || key === 'reduced') settings[key] = field.checked
+  if (key === 'reduced') settings[key] = field.checked
   save()
   if (game.phase === 'paused') scene?.draw(game, time, settings.brightness, settings.reduced)
 })
@@ -215,7 +215,7 @@ function frame(now: number) {
     time += dt
     game.update(dt)
     scene?.draw(game, time, settings.brightness, settings.reduced)
-    hud(game, settings)
+    hud(game)
   }
   if (oldPhase !== game.phase) refresh()
   sound.update(

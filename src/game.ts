@@ -78,7 +78,7 @@ export class Game {
       return
     }
     if (e.kind === 'lure') {
-      this.hit(e, 'Czerwone oczy przyciąga światło.')
+      this.hit(e, 'Zwabiłeś coś z ciemności.')
       return
     }
     const ideal = e.elapsed <= s.perfect
@@ -105,7 +105,7 @@ export class Game {
     e.stage = 'leap'
     e.elapsed = 0
     this.toastTime = 0
-    this.sound('scare')
+    this.sound(e.kind === 'widow' || e.kind === 'lure' ? 'ambush' : 'scare', e.side)
   }
   private finishEncounter(damage: boolean) {
     this.enemy = null
@@ -113,7 +113,7 @@ export class Game {
     if (damage) {
       if (this.stats.lives <= 0) this.phase = 'lost'
       else {
-        this.notice('Utrata życia   /   ' + this.reason, 2.8)
+        this.notice('−1 życie', 1.8)
         this.stats.power = Math.min(100, this.stats.power + 10)
       }
     } else if (this.xp >= this.goal) {
@@ -176,7 +176,7 @@ export class Game {
       if (this.wait <= 0) {
         this.enemy = spawn(this.attacks++, this.danger, this.stats.grace, this.rng)
         this.background.flicker = 0.63
-        this.sound('crack', this.enemy.side)
+        this.sound(this.enemy.kind === 'widow' ? 'rattle' : 'crack', this.enemy.side)
       }
       return
     }
@@ -185,8 +185,8 @@ export class Game {
       if (e.elapsed > 0.85) this.finishEncounter(false)
     } else if (e.stage === 'approach') {
       if (e.elapsed >= e.nextStep) {
-        e.nextStep += e.kind === 'crawler' ? 0.41 : 0.8
-        this.sound('step', e.side * (1 - e.elapsed / e.approach))
+        e.nextStep += e.kind === 'crawler' ? 0.41 : e.kind === 'widow' ? 1.25 : 0.8
+        this.sound(e.kind === 'widow' ? 'scrape' : 'step', e.side * (1 - e.elapsed / e.approach))
       }
       if (e.elapsed >= e.approach) {
         e.elapsed = 0
@@ -196,12 +196,7 @@ export class Game {
     } else if (e.elapsed >= e.window) {
       if (e.kind === 'lure') this.reward(e, 30, 'Unik')
       else
-        this.hit(
-          e,
-          this.stats.power < this.stats.cost
-            ? 'Zabrakło energii. Oszczędzaj błyski.'
-            : 'Rozbłyśnij, gdy zobaczysz białe oczy.',
-        )
+        this.hit(e, this.stats.power < this.stats.cost ? 'Latarka zgasła.' : 'Nie dotrwałeś do świtu.')
     }
   }
 }

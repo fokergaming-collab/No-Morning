@@ -31,7 +31,7 @@
           </nav>
         </div>
         <div class="headphones mono"><i data-icon="headphones"></i>Zalecane słuchawki</div>
-        <div class="stamp mono">V.1.0.0</div>
+        <div class="stamp mono">V.2.0.0</div>
       </section>
       <div class="tools">
         <button id="sound" aria-label="Wycisz dźwięk" title="Dźwięk (M)"></button>
@@ -55,12 +55,27 @@
           <div class="track"><div id="xp"></div></div>
         </div>
         <div id="action">
-          <div id="hint"></div>
-          <button id="fire" aria-label="Błysk latarki">
-            <span id="charge"></span><i data-icon="torch"></i><span id="label">Błysk</span
-            ><kbd>Spacja</kbd>
+          <button id="fire" aria-label="Świeć" aria-keyshortcuts="Space">
+            <span class="lens">
+              <svg class="ring" viewBox="0 0 42 42" aria-hidden="true">
+                <circle cx="21" cy="21" r="19" />
+                <circle id="charge" cx="21" cy="21" r="19" pathLength="100" />
+              </svg>
+              <svg
+                class="beam"
+                viewBox="0 0 28 28"
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 19l7-7 1-3 3-3 8 8-3 3-3 1-7 7-6-6zM11 9l8 8M18 5l1-3M22 7l3-3M24 11l3-1" />
+                <path d="M12 16l-2 2" stroke-width="2.5" />
+              </svg>
+            </span>
+            <span id="label">Świeć</span><kbd>Spacja</kbd>
           </button>
-          <div id="countdown"></div>
         </div>
       </section>
       <section id="overlay" role="dialog" aria-modal="true" aria-labelledby="heading" hidden></section>
